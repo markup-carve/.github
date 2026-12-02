@@ -126,6 +126,7 @@ conversion.)
 | [**docusaurus-carve**](https://github.com/markup-carve/docusaurus-carve) | Docusaurus docs plugin for authoring routed documentation pages in `.crv`. |
 | [**webpack-loader-carve**](https://github.com/markup-carve/webpack-loader-carve) | Webpack and Next.js loader for build-time `.crv` imports. |
 | [**obsidian-carve**](https://github.com/markup-carve/obsidian-carve) | Obsidian source and reading views for `.crv` notes. |
+| [**orca-carve**](https://github.com/markup-carve/orca-carve) | Orca editor plugin: live preview and source highlighting for `.crv` files. |
 | [**carve-bench**](https://github.com/markup-carve/carve-bench) | Cross-engine render performance benchmarks (carve-js / carve-php / carve-rs). |
 | [**pandoc-format-fidelity**](https://github.com/markup-carve/pandoc-format-fidelity) | How much of a document survives a conversion: identical AST probes through every pandoc writer and reader, Carve included. |
 | [**carve-conformance**](https://github.com/markup-carve/carve-conformance) | Machine-checked models of the parsing rules and cross-format AST compatibility tests, compared against the reference implementations. |
