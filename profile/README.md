@@ -47,6 +47,8 @@
 | [**vim-carve**](https://github.com/markup-carve/vim-carve) | Vim and Neovim support: regex syntax plus Neovim Tree-sitter integration. |
 | [**sublime-carve**](https://github.com/markup-carve/sublime-carve) | Sublime Text package (syntax highlighting). |
 | [**helix-carve**](https://github.com/markup-carve/helix-carve) | Helix editor support (languages.toml + tree-sitter queries). |
+| [**obsidian-carve**](https://github.com/markup-carve/obsidian-carve) | Obsidian source and reading views for `.crv` notes. |
+| [**orca-carve**](https://github.com/markup-carve/orca-carve) | Orca editor plugin: live preview and source highlighting for `.crv` files. |
 | [**tree-sitter-carve**](https://github.com/markup-carve/tree-sitter-carve) | Tree-sitter grammar (highlighting, structural editing). |
 | [**carve-lsp**](https://github.com/markup-carve/carve-lsp) | Language server: diagnostics, completion, hover, rename, folding, formatting, and semantic tokens. |
 
@@ -87,8 +89,10 @@ a code block. A document usually wants both.
 | [**wp-carve**](https://github.com/markup-carve/wp-carve) | WordPress plugin (carve-php engine) — live preview, paste, REST API. |
 | [**shopware-carve**](https://github.com/markup-carve/shopware-carve) | Shopware 6 plugin (carve-php engine) — Twig filters, CMS element, product/category fields, admin live preview, mail. |
 | [**vite-plugin-carve**](https://github.com/markup-carve/vite-plugin-carve) | Vite plugin — import `.crv` documents as rendered HTML. *Early.* |
+| [**webpack-loader-carve**](https://github.com/markup-carve/webpack-loader-carve) | Webpack and Next.js loader for build-time `.crv` imports. |
 | [**mkdocs-carve**](https://github.com/markup-carve/mkdocs-carve) | MkDocs plugin — render `.crv` documentation pages via carve-py. |
 | [**zensical-carve**](https://github.com/markup-carve/zensical-carve) | Zensical, the MkDocs successor - a superfences block plus a whole-page `.crv` preprocessor. |
+| [**docusaurus-carve**](https://github.com/markup-carve/docusaurus-carve) | Docusaurus docs plugin for authoring routed documentation pages in `.crv`. |
 | [**astro-carve**](https://github.com/markup-carve/astro-carve) | Astro integration — import `.crv` into Astro pages/components as rendered HTML. |
 | [**eleventy-carve**](https://github.com/markup-carve/eleventy-carve) | Eleventy (11ty) plugin — `.crv` as a template format with frontmatter. |
 | [**hugo-carve**](https://github.com/markup-carve/hugo-carve) | Hugo preprocessor (via carve-go) — convert `.crv` content to HTML pages. |
@@ -123,10 +127,6 @@ conversion.)
 | Project | Description |
 |---|---|
 | [**awesome-carve**](https://github.com/markup-carve/awesome-carve) | Curated list of Carve tools, libraries, and resources. |
-| [**docusaurus-carve**](https://github.com/markup-carve/docusaurus-carve) | Docusaurus docs plugin for authoring routed documentation pages in `.crv`. |
-| [**webpack-loader-carve**](https://github.com/markup-carve/webpack-loader-carve) | Webpack and Next.js loader for build-time `.crv` imports. |
-| [**obsidian-carve**](https://github.com/markup-carve/obsidian-carve) | Obsidian source and reading views for `.crv` notes. |
-| [**orca-carve**](https://github.com/markup-carve/orca-carve) | Orca editor plugin: live preview and source highlighting for `.crv` files. |
 | [**carve-bench**](https://github.com/markup-carve/carve-bench) | Cross-engine render performance benchmarks (carve-js / carve-php / carve-rs). |
 | [**pandoc-format-fidelity**](https://github.com/markup-carve/pandoc-format-fidelity) | How much of a document survives a conversion: identical AST probes through every pandoc writer and reader, Carve included. |
 | [**carve-conformance**](https://github.com/markup-carve/carve-conformance) | Machine-checked models of the parsing rules and cross-format AST compatibility tests, compared against the reference implementations. |
