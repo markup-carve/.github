@@ -46,6 +46,7 @@
 | [**emacs-carve**](https://github.com/markup-carve/emacs-carve) | Emacs major mode (`carve-mode`): font-lock highlighting, imenu, outline. |
 | [**vim-carve**](https://github.com/markup-carve/vim-carve) | Vim and Neovim support: regex syntax plus Neovim Tree-sitter integration. |
 | [**sublime-carve**](https://github.com/markup-carve/sublime-carve) | Sublime Text package (syntax highlighting). |
+| [**kate-carve**](https://github.com/markup-carve/kate-carve) | Kate, KWrite and KDevelop syntax highlighting. |
 | [**helix-carve**](https://github.com/markup-carve/helix-carve) | Helix editor support (languages.toml + tree-sitter queries). |
 | [**obsidian-carve**](https://github.com/markup-carve/obsidian-carve) | Obsidian source and reading views for `.crv` notes. |
 | [**orca-carve**](https://github.com/markup-carve/orca-carve) | Orca editor plugin: live preview and source highlighting for `.crv` files. |
