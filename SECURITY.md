@@ -29,7 +29,7 @@ Carve's normative security model is defined in grammar **PART 9 §25** (URL-sche
 2. Click **Security** -> **Advisories** -> **Report a vulnerability** to open a private GitHub Security Advisory (GHSA). This keeps details confidential until a fix is ready.
 3. If you are unsure which repo to target, open the GHSA on [`markup-carve/carve`](https://github.com/markup-carve/carve/security/advisories/new) (the spec repo) and describe which implementation is affected.
 
-Every repository in the organization accepts private reports this way.
+Every public repository in the organization accepts private reports this way.
 
 Before you report, please check that the issue reproduces on the latest published release, and include:
 
