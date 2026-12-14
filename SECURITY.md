@@ -6,8 +6,8 @@ Only the latest released version of each Carve implementation receives security 
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.x (latest) | Yes |
-| Earlier | No |
+| Latest release line (currently 0.2.x) | Yes |
+| Older lines (0.1.x and earlier) | No |
 
 ## What Is in Scope
 
@@ -28,6 +28,14 @@ Carve's normative security model is defined in grammar **PART 9 §25** (URL-sche
 1. Go to the GitHub repository where you found the issue (e.g., `markup-carve/carve-js`, `markup-carve/carve-php`, `markup-carve/carve-rs`).
 2. Click **Security** -> **Advisories** -> **Report a vulnerability** to open a private GitHub Security Advisory (GHSA). This keeps details confidential until a fix is ready.
 3. If you are unsure which repo to target, open the GHSA on [`markup-carve/carve`](https://github.com/markup-carve/carve/security/advisories/new) (the spec repo) and describe which implementation is affected.
+
+Every public repository in the organization accepts private reports this way.
+
+Before you report, please check that the issue reproduces on the latest published release, and include:
+
+- the package and its exact version (for example `@markup-carve/carve 0.2.1`),
+- the runtime and version (Node, PHP, Rust toolchain or the binding's host),
+- the smallest input that triggers it and what happens (crash, error text, timing).
 
 Alternatively, email the maintainer directly: **dereuromark@gmail.com** - include "Carve Security" in the subject line.
 
