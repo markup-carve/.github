@@ -11,15 +11,23 @@ Only the latest released version of each Carve implementation receives security 
 
 ## What Is in Scope
 
-Carve's normative security model is defined in grammar **PART 9 §25** (URL-scheme hardening, attribute-name filtering) and **§26** (Trojan-Source / bidi-control / zero-width-character handling). Reports covering the following are treated as security issues:
+The security rules of Carve 0.2 are part of the specification: raw content and render options in [HTML rendering](https://github.com/markup-carve/carve/blob/main/spec/0.2/html.md#options) (C2-H-050 to C2-H-054, C2-H-127 to C2-H-129, C2-H-159 to C2-H-173, C2-H-201), the URL policy and resource bounds in [`url-policy.json`](https://github.com/markup-carve/carve/blob/main/spec/0.2/data/url-policy.json) and [`limits.json`](https://github.com/markup-carve/carve/blob/main/spec/0.2/data/limits.json), and file inclusion in [Includes](https://github.com/markup-carve/carve/blob/main/spec/0.2/includes.md). The [security guide](https://github.com/markup-carve/carve/blob/main/docs/security.md) explains each guarantee. Reports covering the following are treated as security issues:
 
-- **Parser DoS / panic** - inputs that cause a crash, stack overflow, excessive memory use, or unbounded CPU time in any conformant parser (carve-js, carve-rs, carve-php, or bindings).
-- **XSS via rendered HTML** - any input that causes a conformant renderer to emit executable script in its default or safe-mode output, including via raw-HTML pass-through, round-trip converters (`DjotToCarve`, `MarkdownToCarve`, `HtmlToCarve`), or attribute injection.
-- **URL scheme-denylist bypass** - inputs that smuggle a `javascript:`, `data:`, `vbscript:`, or other non-safelisted scheme past the §25 URL filter into an `href` or `src` attribute.
-- **Trojan-Source / homoglyph attacks** - inputs containing bidi-control characters or zero-width characters in identifiers, link targets, or visible text that a §26-conformant implementation should strip or reject but does not.
-- **Safe-mode bypass** - any technique that defeats the `safe: true` / `--no-raw-html` flag to emit raw HTML or execute script.
+- **Parser DoS / panic** - inputs that cause a crash, stack overflow, excessive memory use, or unbounded CPU time in any Carve engine or binding, including input that gets past the nesting, derived-text or include limits.
+- **XSS via rendered HTML** - any input that makes the HTML renderer emit executable script with `rawHtml` off (the default), including through attributes, structured extension output that the engine filters, or the importers that turn HTML or other formats into Carve.
+- **URL policy bypass** - inputs that get a `javascript:`, `data:`, `vbscript:` or other denied scheme past the default URL policy into an `href`, `src`, `srcset` or other URL sink.
+- **Attribute filter bypass** - inputs that keep an event handler or another script-bearing attribute value in the output.
+- **Trojan Source** - bidirectional override or isolate controls that survive into rendered text or code in the HTML output (C2-H-172), or invisible characters that end up inside a generated heading id.
+- **Include escape** - an include directive that reads a file outside the include root, reveals whether such a file exists, or fetches a remote resource.
+- **Profile bypass** - input that renders a node type the selected profile (`article`, `comment` or `minimal`) restricts, or gets past its length and nesting limits.
 
-**Out of scope:** issues that require the caller to have explicitly disabled safe-mode and passed attacker-controlled input without sanitization (this is documented as the caller's responsibility), rendering bugs with no security impact, and theoretical issues without a concrete proof-of-concept input.
+**Out of scope:**
+
+- raw HTML passed through as intended because the host set `rawHtml: true` (or `--raw-html`) for attacker-controlled input; a profile that should have blocked it is still in scope,
+- HTML that host code supplies: `raw` output nodes of the host's own extension renderers registered with `trustedRaw`, a `codeBlockRenderer` function or `symbols` values; a failure of the filtering the engine applies to structured extension output, or of the escaping the standard renderers must apply, is still in scope,
+- a custom `urlPolicy` deny list that leaves out a dangerous scheme,
+- the Markdown, plain text and ANSI exports, which the 0.2 specification does not cover (C2-T-003),
+- rendering bugs with no security impact, and theoretical issues without a concrete proof-of-concept input.
 
 ## How to Report
 
@@ -35,6 +43,7 @@ Before you report, please check that the issue reproduces on the latest publishe
 
 - the package and its exact version (for example `@markup-carve/carve 0.2.1`),
 - the runtime and version (Node, PHP, Rust toolchain or the binding's host),
+- the render options you used (`rawHtml`, `urlPolicy`, `profile`, `includes`),
 - the smallest input that triggers it and what happens (crash, error text, timing).
 
 Alternatively, email the maintainer directly: **dereuromark@gmail.com** - include "Carve Security" in the subject line.
@@ -46,6 +55,8 @@ Alternatively, email the maintainer directly: **dereuromark@gmail.com** - includ
 - **Fix or mitigation** coordinated privately; all affected implementations are patched together before public disclosure.
 - Credit in the release notes (unless you prefer to remain anonymous).
 
-## Notes on Raw HTML and Safe Mode
+## Raw HTML and Untrusted Input
 
-Carve implementations expose a `safe` / `--no-raw-html` flag. When this flag is off (the default in most library integrations), raw HTML in the source document passes through to the output. Passing attacker-controlled Carve source through a renderer with `safe: false` is the caller's responsibility - it is equivalent to serving user HTML directly. The spec's security defaults are designed so that **safe-mode-on is the safe default for untrusted input**, and no XSS should be possible even with raw HTML off when the §25/§26 rules are enforced.
+Since 0.2, raw HTML is off by default. A `=html` raw block or span renders as escaped text unless the host sets `rawHtml: true` or passes `--raw-html` on the command line. The 0.1 safe mode and `--no-raw-html` flag are no longer needed: their behavior is now the default.
+
+URL filtering, attribute filtering and the removal of bidirectional controls from rendered text are always on and have no off switch. For untrusted source, keep the default render options and keep includes off: a library call expands nothing without a resolver, but the command line expands includes by default when it renders a file, so pass `--no-includes` or name an include root that holds only publishable files. When an untrusted render shares a page with the host or with other renders, give each render an `idPrefix` such that no prefix is the beginning of another and no prefixed id can match an id of the host page. Carve is not a full HTML sanitizer, though. If you accept untrusted attributes, run the output through a DOM sanitizer as well, and serve it under a Content-Security-Policy.
