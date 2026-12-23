@@ -27,6 +27,7 @@ The security rules of Carve 0.2 are part of the specification: raw content and r
 - HTML that host code supplies: `raw` output nodes of the host's own extension renderers registered with `trustedRaw`, a `codeBlockRenderer` function or `symbols` values; a failure of the filtering the engine applies to structured extension output, or of the escaping the standard renderers must apply, is still in scope,
 - a custom `urlPolicy` deny list that leaves out a dangerous scheme,
 - the Markdown, plain text and ANSI exports, which the 0.2 specification does not cover (C2-T-003),
+- slow or hanging input in the syntax grammars, editor plugins and developer tools, and input that an engine handles slowly but finishes without excessive memory use or getting past a resource limit; report these as regular public issues,
 - rendering bugs with no security impact, and theoretical issues without a concrete proof-of-concept input.
 
 ## How to Report
@@ -54,6 +55,16 @@ Alternatively, email the maintainer directly: **dereuromark@gmail.com** - includ
 - **Triage and initial assessment** within 7 days.
 - **Fix or mitigation** coordinated privately; all affected implementations are patched together before public disclosure.
 - Credit in the release notes (unless you prefer to remain anonymous).
+
+## Advisories and CVEs
+
+Not every report leads to an advisory. What we do depends on the impact:
+
+| Impact | Handling |
+|--------|----------|
+| An attacker gains something they should not have: script execution, a URL policy, attribute filter or profile bypass, a file read outside the include root, memory corruption | Private fix, GitHub advisory, CVE where it helps users |
+| A small input crashes or hangs an engine or binding with default options, uses excessive memory or gets past a resource limit | Private report, fixed with priority and named in the release notes. Advisory case by case, normally no CVE |
+| Slow or hanging input in syntax grammars, editor plugins and developer tools, or an engine that is slow but finishes within its resource limits | Regular bug: public issue or pull request, normal release, release notes |
 
 ## Raw HTML and Untrusted Input
 
