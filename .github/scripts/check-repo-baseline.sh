@@ -75,7 +75,7 @@ check_repo() {
   for pair in "${EXPECTED[@]}"; do
     field=${pair%%:*}
     want=${pair#*:}
-    if [ "$field" = allow_merge_commit ] && [[ $MERGE_COMMIT_REPOS == *" $repo "* ]]; then
+    if [ "$field" = allow_merge_commit ] && [[ $MERGE_COMMIT_REPOS == *" ${repo,,} "* ]]; then
       want=true
     fi
     got=$(awk -F'\t' -v f="$field" '$1 == f { print $2; exit }' <<<"$settings")

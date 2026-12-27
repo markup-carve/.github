@@ -168,7 +168,7 @@ def test_label_is_found_in_a_long_list(tmp_path: Path) -> None:
     assert (result.returncode, result.stdout.count("missing")) == (0, 0)
 
 
-@pytest.mark.parametrize("repo", ["carve", "carve-js", "carve-php", "carve-rs"])
+@pytest.mark.parametrize("repo", ["carve", "carve-js", "carve-php", "carve-rs", "Carve-JS"])
 def test_bundling_repositories_must_allow_merge_commits(
     tmp_path: Path, repo: str
 ) -> None:

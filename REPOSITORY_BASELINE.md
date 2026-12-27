@@ -65,6 +65,9 @@ gh api "repos/$repo" -X PATCH \
 ~/.claude/skills/autopilot/scripts/autopilot-gh.sh labels-sync "$repo"
 ```
 
+To correct `carve`, `carve-js`, `carve-php` or `carve-rs` with these commands,
+use `allow_merge_commit=true`.
+
 Branch protection needs the repository to have a `main` with at least one
 commit, and the required check names differ per repository, so it is set once
 the first workflow exists rather than from a template.
