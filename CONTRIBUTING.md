@@ -19,7 +19,7 @@ When in doubt, open the issue in `markup-carve/carve` and it will be redirected.
 
 Carve keeps all implementations in sync with the spec. Before a behavioral change lands anywhere:
 
-1. **Spec first** - the grammar and conformance corpus in `markup-carve/carve` define the authoritative behavior. Changes to parser behavior that are not covered by the corpus need a corpus addition.
+1. **Spec first** - the specification and conformance corpus in `markup-carve/carve` (`spec/0.2/`) define the authoritative behavior. Changes to parser behavior that are not covered by the corpus need a corpus addition.
 2. **Reference oracle** - `carve-js` is the reference implementation. Its output is what the corpus tests are verified against. If `carve-js` and the corpus disagree, the corpus wins.
 3. **Lockstep** - after a spec change, the same behavior ships to `carve-rs` and `carve-php` in the same release cycle. PRs that change behavior in one impl without matching PRs (or at least issues) in the others are generally held until parity can be confirmed.
 
@@ -29,33 +29,43 @@ For pure bug fixes that are unambiguously wrong vs. the existing spec, you can f
 
 ### carve-js (TypeScript)
 ```sh
+git submodule update --init
 npm install
 npm test
 ```
-The conformance test runner is `tests/conformance.test.ts` and reads the corpus from the `tests/spec` submodule.
+Conformance tests: `npx vitest run test/corpus.test.ts`.
 
 ### carve-rs (Rust)
 ```sh
 cargo test
 cargo run -- --help
 ```
-Conformance tests: `cargo test conformance`.
+Conformance tests: `cargo test --test conformance -- conformance::`.
 
 ### carve-php (PHP)
 ```sh
 composer install
-vendor/bin/phpunit
+composer test
 ```
+Conformance tests: `vendor/bin/phpunit tests/Conformance`.
 
 ### Bindings (carve-py, carve-rb, carve-go, carve-wasm)
 See the individual repo README for build and test instructions - each binding wraps carve-rs and has its own build toolchain.
 
 ## Conformance Corpus
 
-The `tests/spec` submodule in each implementation repo points to a commit of `markup-carve/carve` that contains the corpus at `tests/`. When you add or change behavior:
+The corpus is in `markup-carve/carve` at `spec/0.2/conformance/`. Each engine repo has a copy of it, taken at a pinned spec commit:
+
+| Repo | Corpus copy | Pinned commit |
+|------|-------------|---------------|
+| `carve-js` | `data/conformance/` | `data/spec-pin.json` and the `spec` submodule |
+| `carve-rs` | `spec-conformance/` | `spec-data/SOURCE_COMMIT` |
+| `carve-php` | `spec/conformance/` | `spec/PINNED` |
+
+When you add or change behavior:
 
 - Add a corpus case (or update the expected output) in a PR to `markup-carve/carve`.
-- Bump the submodule pointer in the impl repo to include the new corpus case.
+- Update the pinned commit and the copied spec files together in the impl repo to include the new corpus case. Do not edit the copies by hand.
 - PRs that change parser output without a matching corpus update will be asked to add one.
 
 ## Commit and PR Guidelines
@@ -70,11 +80,11 @@ The `tests/spec` submodule in each implementation repo points to a commit of `ma
 
 Each repo has its own linter/formatter config:
 
-- **carve-js**: ESLint + Prettier (`npm run lint`, `npm run format`)
+- **carve-js**: ESLint and TypeScript (`npm run typecheck`, which includes `npm run lint`)
 - **carve-rs**: `rustfmt` + Clippy (`cargo fmt`, `cargo clippy`)
-- **carve-php**: PHP_CodeSniffer + PHPStan (`vendor/bin/phpcs`, `vendor/bin/phpstan analyse`)
+- **carve-php**: PHP_CodeSniffer + PHPStan (`composer cs-check`, `composer stan`)
 
-Please run the appropriate formatter before opening a PR. CI will catch violations, but it is faster to fix locally.
+Please run the appropriate checks before opening a PR. CI will catch violations, but it is faster to fix locally.
 
 ## Repository Settings
 
