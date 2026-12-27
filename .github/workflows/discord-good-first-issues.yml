@@ -21,7 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Restore notification state
-        id: state
         uses: actions/cache/restore@v6
         with:
           path: .bridge-state
@@ -34,8 +33,8 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_GOOD_FIRST_ISSUES_WEBHOOK }}
         run: python3 .github/scripts/discord_good_first_issues.py
       - name: Post new external pull requests
-        # A failed issue feed must not stop this one, but only with restored state: without it every item is new.
-        if: ${{ success() || (!cancelled() && steps.state.outputs.cache-matched-key != '') }}
+        # A failed issue feed must not stop this one, but only with its own state: without it every item is new.
+        if: ${{ success() || (!cancelled() && hashFiles('.bridge-state/community-prs.json') != '') }}
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_COMMUNITY_PRS_WEBHOOK }}

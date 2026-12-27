@@ -19,9 +19,8 @@ def test_state_saved_by_earlier_runs_is_still_restored() -> None:
 
 
 def test_pr_feed_runs_after_a_failed_issue_feed_but_not_without_state() -> None:
-    assert "id: state\n" in step("Restore notification state")
     condition = (
         "if: ${{ success() || "
-        "(!cancelled() && steps.state.outputs.cache-matched-key != '') }}\n"
+        "(!cancelled() && hashFiles('.bridge-state/community-prs.json') != '') }}\n"
     )
     assert condition in step("Post new external pull requests")

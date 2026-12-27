@@ -12,7 +12,7 @@ import json, os, subprocess, sys
 args = sys.argv[1:]
 assert args[0] == "api" and not {"-X", "--method", "-f", "-F", "--input"} & set(args)
 routes = json.load(open(os.environ["GH_ROUTES"]))
-if os.environ.get("GH_DEBUG"):
+if os.environ.get("FAKE_GH_NOISE"):
     print("* Request took 12ms", file=sys.stderr)
 for status, body in routes[args[1].split("?")[0]]:
     if status != 200:
@@ -84,7 +84,7 @@ def test_compliant_repository_matches(tmp_path: Path) -> None:
 
 
 def test_gh_diagnostics_are_not_deviations(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("GH_DEBUG", "1")
+    monkeypatch.setenv("FAKE_GH_NOISE", "1")
     result = run(tmp_path, "demo")
     assert (result.returncode, result.stdout.count("demo:")) == (0, 0)
 
