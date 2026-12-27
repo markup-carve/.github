@@ -5,7 +5,7 @@
 # gap this closes is "nobody noticed", not "nobody could fix it". Applying a
 # correction is a maintainer action, with the commands the baseline page gives.
 #
-# Usage: check-repo-baseline.sh [repo ...]   (no argument: every repository)
+# Usage: check-repo-baseline.sh [repo ...]   (no argument: every repository that is not archived)
 # Exit 0 everything matches, 1 a deviation was found, 2 something could not be read.
 
 set -uo pipefail
@@ -26,6 +26,9 @@ EXPECTED=(
   has_projects:false
   web_commit_signoff_required:false
 )
+
+# The repositories that allow merge commits; REPOSITORY_BASELINE.md says why.
+MERGE_COMMIT_REPOS=' carve carve-js carve-php carve-rs '
 
 # The kind and area labels every repository carries. Keep in step with the
 # autopilot skill's taxonomy, which is what creates them.
@@ -72,6 +75,9 @@ check_repo() {
   for pair in "${EXPECTED[@]}"; do
     field=${pair%%:*}
     want=${pair#*:}
+    if [ "$field" = allow_merge_commit ] && [[ $MERGE_COMMIT_REPOS == *" $repo "* ]]; then
+      want=true
+    fi
     got=$(awk -F'\t' -v f="$field" '$1 == f { print $2; exit }' <<<"$settings")
     [ -n "$got" ] || got='(absent)'
     [ "$got" = "$want" ] || note "$repo" "$field is $got, baseline is $want"
@@ -103,7 +109,7 @@ check_repo() {
 
 repos=("$@")
 if [ ${#repos[@]} -eq 0 ]; then
-  names=$(gh api "orgs/$ORG/repos?per_page=100&type=all" --paginate --jq '.[].name' | sort) || {
+  names=$(gh api "orgs/$ORG/repos?per_page=100&type=all" --paginate --jq '.[] | select(.archived | not) | .name' | sort) || {
     echo "the repository list of $ORG could not be read" >&2
     exit 2
   }
