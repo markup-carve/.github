@@ -8,12 +8,12 @@
 
 ### Why
 
-- **Visual mnemonics** - syntax resembles its output (`/italic/`, `*bold*`, `_underline_`, `~strike~`)
+- **Visual mnemonics** - syntax resembles its output (`/italic/`, `*bold*`, `{_underline_}`, `{~strike~}`)
 - **One way to do things** — no ambiguity, no redundant syntax
 - **Learnable in 10 seconds, memorable after 10 days** — designed around how non-technical users actually mark up text
 - **No expressive blind spots** — every output is achievable without workarounds
-- **Linear parsing** — no backtracking, no forward references
-- **Safe by spec** — URL-scheme hardening and attribute stripping are baseline rules, so every conformant renderer emits XSS-safe HTML without a bolt-on sanitizer
+- **Linear parsing** — no backtracking; a reference may come before its definition
+- **Safe by spec** — every conformant renderer filters URL schemes and script-bearing attributes, and raw HTML is off by default. If you accept untrusted attributes, [also run a DOM sanitizer](https://github.com/markup-carve/.github/blob/main/SECURITY.md#raw-html-and-untrusted-input)
 
 ### Projects
 
@@ -74,7 +74,7 @@ snippets, and a rendered preview side by side.
 | [**rouge-carve**](https://github.com/markup-carve/rouge-carve) | Rouge lexer - highlights `.crv` wherever Rouge runs, including GitLab and Jekyll. |
 | [**tempest-highlight-carve**](https://github.com/markup-carve/tempest-highlight-carve) | Carve support for `tempest/highlight`, for server-side highlighting of `.crv` source. |
 
-The first styles Carve's *output*; the other two colour Carve *source* shown as
+The first styles Carve's *output*; the other four color Carve *source* shown as
 a code block. A document usually wants both.
 
 **Integrations**
@@ -146,7 +146,7 @@ Every implementation above is installable from its own language's registry as we
 ```
 # Heading
 
-/italic/  *bold*  _underline_  ~strike~  =highlight=
+/italic/  *bold*  {_underline_}  {~strike~}  {=highlight=}
 
 ![Photo](img.jpg)
 ^ Figure 1: caption attaches to the image above

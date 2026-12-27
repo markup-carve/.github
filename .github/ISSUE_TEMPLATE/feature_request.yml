@@ -6,21 +6,22 @@ body:
     attributes:
       value: |
         Language features go through a spec-first process: new syntax or behavior is
-        defined in the grammar and corpus before any implementation ships it.
-        Tier-1 (core) changes are held to a higher bar than Tier-2/3 extensions.
+        defined in the specification and corpus before any implementation ships it.
+        Changes to the core language are held to a higher bar than extensions.
 
   - type: dropdown
-    id: tier
+    id: kind
     attributes:
-      label: Tier
+      label: Kind of change
       description: >
-        Core (Tier-1): changes to base parsing that every conformant implementation
-        must support. Extension (Tier-2/3): opt-in syntax that can be enabled per
-        renderer.
+        Core: syntax and HTML that every conformant implementation must support.
+        Extension: opt-in behavior for a construct the core already parses, such as
+        `:name[content]` or a named div. An extension adds no syntax. See the
+        [extension contract](https://markup-carve.github.io/carve/extension-contract).
       options:
-        - Tier-1 (core language)
-        - Tier-2 (standard extension)
-        - Tier-3 (author/app extension)
+        - Core language
+        - Standard extension (shared catalog)
+        - Host extension (defined by one application)
         - Not sure
     validations:
       required: true
@@ -39,7 +40,7 @@ body:
       label: Proposed syntax / behavior
       description: |
         Show the Carve source you would like to write and the HTML output you expect.
-        If you have grammar-level thoughts, include them.
+        If you have thoughts on the parsing rules, include them.
       placeholder: |
         Input:
         ```
