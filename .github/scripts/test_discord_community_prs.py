@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -44,3 +45,48 @@ def test_payload_announces_only_open_pr_context_without_mentions() -> None:
     assert "Open pull request" in payload["embeds"][0]["footer"]["text"]
     assert "closed" not in str(payload).lower()
     assert "merged" not in str(payload).lower()
+
+
+def test_missing_author_is_handled() -> None:
+    pull_request = {**item(), "user": None}
+    assert MODULE.is_community_pr(pull_request)
+    assert "**@ghost**" in MODULE.discord_payload(pull_request)["content"]
+
+
+def test_main_posts_each_new_pr_once_and_waits_for_delivery(
+    monkeypatch, tmp_path
+) -> None:
+    state = tmp_path / "state.json"
+    state.write_text('{"seen": [1]}\n')
+    pages = [
+        [{**item(), "id": number} for number in range(1, 101)],
+        [{**item(), "id": 100}],
+    ]
+    posted: list[str] = []
+
+    def fake(method: str, url: str, **_: object) -> dict:
+        if method == "POST":
+            posted.append(url)
+            return {"id": "1"}
+        return {"total_count": 100, "items": pages.pop(0)}
+
+    # Patch both names: the module may call its own import of the function.
+    monkeypatch.setattr(sys.modules["discord_good_first_issues"], "request_json", fake)
+    monkeypatch.setattr(MODULE, "request_json", fake, raising=False)
+    monkeypatch.setattr(MODULE, "STATE_PATH", state)
+    monkeypatch.setenv("GH_TOKEN", "token")
+    monkeypatch.setenv("DISCORD_WEBHOOK", "https://discord.invalid/hook")
+    MODULE.main()
+    assert posted == ["https://discord.invalid/hook?wait=true"] * 99
+    assert json.loads(state.read_text()) == {"seen": list(range(1, 101))}
+
+
+def test_corrupt_state_is_an_error(monkeypatch, tmp_path) -> None:
+    state = tmp_path / "state.json"
+    state.write_text('{"seen":[')
+    monkeypatch.setattr(MODULE, "STATE_PATH", state)
+    try:
+        MODULE.load_seen()
+    except RuntimeError:
+        return
+    raise AssertionError("corrupt state was read as empty")

@@ -6,7 +6,7 @@
 # correction is a maintainer action, with the commands the baseline page gives.
 #
 # Usage: check-repo-baseline.sh [repo ...]   (no argument: every repository)
-# Exit 0 everything matches, 1 a deviation was found, 2 the check could not run.
+# Exit 0 everything matches, 1 a deviation was found, 2 something could not be read.
 
 set -uo pipefail
 
@@ -36,59 +36,94 @@ LABELS=(
 )
 
 deviations=0
+unreadable=0
 
 note() {
   printf '%s: %s\n' "$1" "$2"
   deviations=$((deviations + 1))
 }
 
+unread() {
+  local reason
+  reason=$(grep -o 'gh: .*' <<<"$3" | tail -n 1)
+  printf '%s: %s could not be read (%s)\n' "$1" "$2" "${reason:-${3##*$'\n'}}" >&2
+  unreadable=$((unreadable + 1))
+}
+
+# Prints what the protection does that the baseline does not allow.
+PROTECTION_JQ='
+  (if ((.required_status_checks.contexts // []) + (.required_status_checks.checks // []) | length) == 0
+    then "protection requires no status checks" else empty end),
+  (if .required_pull_request_reviews != null
+    then "protection requires reviews, baseline does not" else empty end),
+  (if .enforce_admins.enabled == true
+    then "protection includes administrators, baseline does not" else empty end)'
+
 check_repo() {
-  local repo=$1 settings pair field want got branch labels label
+  local repo=$1 settings pair field want got branch protection line labels label
 
   # One request for every pinned field, as `field<TAB>value` lines.
   settings=$(gh api "repos/$ORG/$repo" \
-    --jq 'to_entries[] | select(.value != null) | "\(.key)\t\(.value)"' 2>/dev/null) || {
-    note "$repo" 'could not be read'
+    --jq 'to_entries[] | select(.value != null) | "\(.key)\t\(.value)"' 2>&1) || {
+    unread "$repo" 'settings' "$settings"
     return
   }
 
   for pair in "${EXPECTED[@]}"; do
     field=${pair%%:*}
     want=${pair#*:}
-    got=$(printf '%s\n' "$settings" | awk -F'\t' -v f="$field" '$1 == f { print $2; exit }')
+    got=$(awk -F'\t' -v f="$field" '$1 == f { print $2; exit }' <<<"$settings")
     [ -n "$got" ] || got='(absent)'
     [ "$got" = "$want" ] || note "$repo" "$field is $got, baseline is $want"
   done
 
-  branch=$(printf '%s\n' "$settings" | awk -F'\t' '$1 == "default_branch" { print $2; exit }')
+  branch=$(awk -F'\t' '$1 == "default_branch" { print $2; exit }' <<<"$settings")
   branch=${branch:-main}
 
-  if ! gh api "repos/$ORG/$repo/branches/$branch/protection" \
-    --jq 'if .required_status_checks == null then "unchecked" else "ok" end' 2>/dev/null |
-    grep -qx ok; then
-    note "$repo" "$branch protection is missing or requires no status checks"
+  if protection=$(gh api "repos/$ORG/$repo/branches/$branch/protection" --jq "$PROTECTION_JQ" 2>&1); then
+    while IFS= read -r line; do
+      # The prefix keeps out what gh itself writes to stderr.
+      [[ $line != 'protection '* ]] || note "$repo" "$branch $line"
+    done <<<"$protection"
+  # A plain "Not Found" is a token without admin access, not a missing protection.
+  elif grep -qE 'Branch not (protected|found)' <<<"$protection"; then
+    note "$repo" "$branch protection is missing"
+  else
+    unread "$repo" "$branch protection" "$protection"
   fi
 
-  labels=$(gh api "repos/$ORG/$repo/labels?per_page=100" --paginate --jq '.[].name' 2>/dev/null)
+  labels=$(gh api "repos/$ORG/$repo/labels?per_page=100" --paginate --jq '.[].name' 2>&1) || {
+    unread "$repo" 'labels' "$labels"
+    return
+  }
   for label in "${LABELS[@]}"; do
-    printf '%s\n' "$labels" | grep -qxF -- "$label" || note "$repo" "label $label is missing"
+    grep -qxF -- "$label" <<<"$labels" || note "$repo" "label $label is missing"
   done
 }
 
 repos=("$@")
 if [ ${#repos[@]} -eq 0 ]; then
-  mapfile -t repos < <(gh api "orgs/$ORG/repos?per_page=100&type=all" --paginate --jq '.[].name' | sort)
-  [ ${#repos[@]} -gt 0 ] || { echo "no repositories returned for $ORG" >&2; exit 2; }
+  names=$(gh api "orgs/$ORG/repos?per_page=100&type=all" --paginate --jq '.[].name' | sort) || {
+    echo "the repository list of $ORG could not be read" >&2
+    exit 2
+  }
+  [ -n "$names" ] || { echo "no repositories returned for $ORG" >&2; exit 2; }
+  mapfile -t repos <<<"$names"
 fi
 
 for repo in "${repos[@]}"; do
   check_repo "$repo"
 done
 
+if [ "$deviations" -gt 0 ]; then
+  printf '\n%d deviation(s). REPOSITORY_BASELINE.md has the commands that correct them.\n' "$deviations"
+fi
+if [ "$unreadable" -gt 0 ]; then
+  printf '%d read(s) failed, so this report is incomplete.\n' "$unreadable" >&2
+  exit 2
+fi
 if [ "$deviations" -eq 0 ]; then
   printf 'baseline: all %d checked repositories match\n' "${#repos[@]}"
   exit 0
 fi
-
-printf '\n%d deviation(s). REPOSITORY_BASELINE.md has the commands that correct them.\n' "$deviations"
 exit 1

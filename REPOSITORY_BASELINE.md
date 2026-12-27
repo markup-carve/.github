@@ -76,7 +76,8 @@ the first workflow exists rather than from a template.
 .github/scripts/check-repo-baseline.sh carve-js    # one repository
 ```
 
-It writes one line per deviation and exits non-zero when it finds any. It
+It writes one line per deviation and exits 1 when it finds any. Exit status 2
+means that something could not be read, so the report is incomplete. It
 changes nothing: applying a correction is a maintainer action, with the
 commands above.
 
