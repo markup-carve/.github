@@ -143,7 +143,7 @@ Every implementation above is installable from its own language's registry as we
 
 ### A taste
 
-```
+```crv
 # Heading
 
 /italic/  *bold*  {_underline_}  {~strike~}  {=highlight=}
