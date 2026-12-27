@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 from typing import Any
 
-from discord_good_first_issues import request_json
+from discord_good_first_issues import (
+    author_login,
+    post_to_discord,
+    read_state,
+    search_items,
+    write_state,
+)
 
-GITHUB_API = "https://api.github.com"
 QUERY = "org:markup-carve is:pr is:open"
 STATE_PATH = Path(".bridge-state/community-prs.json")
 INTERNAL_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
@@ -19,8 +23,8 @@ INTERNAL_LOGINS = {"dereuromark"}
 
 
 def is_community_pr(item: dict[str, Any]) -> bool:
-    user = item.get("user", {})
-    login = user.get("login", "").lower()
+    user = item.get("user") or {}
+    login = author_login(item).lower()
     return (
         item.get("author_association") not in INTERNAL_ASSOCIATIONS
         and login not in INTERNAL_LOGINS
@@ -30,18 +34,7 @@ def is_community_pr(item: dict[str, Any]) -> bool:
 
 
 def current_community_prs(github_token: str) -> list[dict[str, Any]]:
-    from urllib.parse import quote_plus
-
-    result: list[dict[str, Any]] = []
-    page = 1
-    while True:
-        url = f"{GITHUB_API}/search/issues?q={quote_plus(QUERY)}&sort=created&order=asc&per_page=100&page={page}"
-        response = request_json("GET", url, token=github_token)
-        items = response.get("items", [])
-        result.extend(item for item in items if is_community_pr(item))
-        if len(items) < 100:
-            return result
-        page += 1
+    return [item for item in search_items(QUERY, github_token) if is_community_pr(item)]
 
 
 def discord_payload(item: dict[str, Any]) -> dict[str, Any]:
@@ -50,7 +43,7 @@ def discord_payload(item: dict[str, Any]) -> dict[str, Any]:
     description = (item.get("body") or "No description provided.")[:1000]
     return {
         "username": "Carve GitHub",
-        "content": f"New community contribution from **@{item['user']['login']}**",
+        "content": f"New community contribution from **@{author_login(item)}**",
         "embeds": [
             {
                 "title": title,
@@ -65,16 +58,11 @@ def discord_payload(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_seen() -> set[int]:
-    try:
-        value = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        return {int(item_id) for item_id in value.get("seen", [])}
-    except (FileNotFoundError, json.JSONDecodeError, TypeError, ValueError):
-        return set()
+    return read_state(STATE_PATH)
 
 
 def save_seen(seen: set[int]) -> None:
-    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    STATE_PATH.write_text(json.dumps({"seen": sorted(seen)}) + "\n", encoding="utf-8")
+    write_state(STATE_PATH, seen)
 
 
 def main() -> None:
@@ -84,7 +72,7 @@ def main() -> None:
     pull_requests = current_community_prs(github_token)
     new_items = [item for item in pull_requests if int(item["id"]) not in seen]
     for item in new_items:
-        request_json("POST", discord_webhook, payload=discord_payload(item))
+        post_to_discord(discord_webhook, discord_payload(item))
         seen.add(int(item["id"]))
         save_seen(seen)
     save_seen(seen)
