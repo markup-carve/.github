@@ -53,11 +53,11 @@ unread() {
 # Prints what the protection does that the baseline does not allow.
 PROTECTION_JQ='
   (if ((.required_status_checks.contexts // []) + (.required_status_checks.checks // []) | length) == 0
-    then "requires no status checks" else empty end),
+    then "protection requires no status checks" else empty end),
   (if .required_pull_request_reviews != null
-    then "requires reviews, baseline does not" else empty end),
+    then "protection requires reviews, baseline does not" else empty end),
   (if .enforce_admins.enabled == true
-    then "includes administrators, baseline does not" else empty end)'
+    then "protection includes administrators, baseline does not" else empty end)'
 
 check_repo() {
   local repo=$1 settings pair field want got branch protection line labels label
@@ -82,7 +82,8 @@ check_repo() {
 
   if protection=$(gh api "repos/$ORG/$repo/branches/$branch/protection" --jq "$PROTECTION_JQ" 2>&1); then
     while IFS= read -r line; do
-      [ -z "$line" ] || note "$repo" "$branch protection $line"
+      # The prefix keeps out what gh itself writes to stderr.
+      [[ $line != 'protection '* ]] || note "$repo" "$branch $line"
     done <<<"$protection"
   # A plain "Not Found" is a token without admin access, not a missing protection.
   elif grep -qE 'Branch not (protected|found)' <<<"$protection"; then
@@ -102,12 +103,12 @@ check_repo() {
 
 repos=("$@")
 if [ ${#repos[@]} -eq 0 ]; then
-  names=$(gh api "orgs/$ORG/repos?per_page=100&type=all" --paginate --jq '.[].name') || {
+  names=$(gh api "orgs/$ORG/repos?per_page=100&type=all" --paginate --jq '.[].name' | sort) || {
     echo "the repository list of $ORG could not be read" >&2
     exit 2
   }
   [ -n "$names" ] || { echo "no repositories returned for $ORG" >&2; exit 2; }
-  mapfile -t repos < <(sort <<<"$names")
+  mapfile -t repos <<<"$names"
 fi
 
 for repo in "${repos[@]}"; do

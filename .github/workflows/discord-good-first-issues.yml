@@ -34,8 +34,8 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_GOOD_FIRST_ISSUES_WEBHOOK }}
         run: python3 .github/scripts/discord_good_first_issues.py
       - name: Post new external pull requests
-        # A failed issue feed must not stop this one. Without restored state it would post every item again.
-        if: ${{ !cancelled() && steps.state.outcome == 'success' }}
+        # A failed issue feed must not stop this one, but only with restored state: without it every item is new.
+        if: ${{ success() || (!cancelled() && steps.state.outputs.cache-matched-key != '') }}
         env:
           GH_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_COMMUNITY_PRS_WEBHOOK }}
