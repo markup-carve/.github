@@ -3,6 +3,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).with_name("check-repo-baseline.sh")
 
 # Answers `gh api <path> [--paginate] --jq <filter>` from routes.json: a list of
@@ -47,12 +49,14 @@ PROTECTION = {
 FORBIDDEN = [403, {"message": "Forbidden"}]
 
 
-def run(tmp_path: Path, *args: str, **routes: list) -> subprocess.CompletedProcess:
+def run(
+    tmp_path: Path, *args: str, repo: str = "demo", **routes: list
+) -> subprocess.CompletedProcess:
     paths = {
         "repos": "orgs/markup-carve/repos",
-        "settings": "repos/markup-carve/demo",
-        "protection": "repos/markup-carve/demo/branches/main/protection",
-        "labels": "repos/markup-carve/demo/labels",
+        "settings": f"repos/markup-carve/{repo}",
+        "protection": f"repos/markup-carve/{repo}/branches/main/protection",
+        "labels": f"repos/markup-carve/{repo}/labels",
     }
     pages = {
         "repos": [[200, [{"name": "demo"}]]],
@@ -162,3 +166,32 @@ def test_label_is_found_in_a_long_list(tmp_path: Path) -> None:
     extra = [{"name": f"extra-{number:05}-{'x' * 40}"} for number in range(5000)]
     result = run(tmp_path, "demo", labels=[[200, LABEL_PAGE + extra]])
     assert (result.returncode, result.stdout.count("missing")) == (0, 0)
+
+
+@pytest.mark.parametrize("repo", ["carve", "carve-js", "carve-php", "carve-rs", "Carve-JS"])
+def test_bundling_repositories_must_allow_merge_commits(
+    tmp_path: Path, repo: str
+) -> None:
+    allowed = {**SETTINGS, "allow_merge_commit": True}
+    assert run(tmp_path, repo, repo=repo, settings=[[200, allowed]]).returncode == 0
+    result = run(tmp_path, repo, repo=repo)
+    assert result.returncode == 1
+    assert f"{repo}: allow_merge_commit is false, baseline is true" in result.stdout
+
+
+@pytest.mark.parametrize("repo", ["demo", "carve-py", "js"])
+def test_other_repositories_must_not_allow_merge_commits(
+    tmp_path: Path, repo: str
+) -> None:
+    assert run(tmp_path, repo, repo=repo).returncode == 0
+    allowed = {**SETTINGS, "allow_merge_commit": True}
+    result = run(tmp_path, repo, repo=repo, settings=[[200, allowed]])
+    assert result.returncode == 1
+    assert f"{repo}: allow_merge_commit is true, baseline is false" in result.stdout
+
+
+def test_archived_repositories_are_skipped(tmp_path: Path) -> None:
+    listed = [{"name": "demo", "archived": False}, {"name": "old", "archived": True}]
+    result = run(tmp_path, repos=[[200, listed]])
+    assert (result.returncode, result.stderr) == (0, "")
+    assert "all 1 checked repositories match" in result.stdout

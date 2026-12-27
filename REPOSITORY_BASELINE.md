@@ -14,8 +14,8 @@ back from the API and reports anything that does not match.
 |---|---|---|
 | `delete_branch_on_merge` | `true` | A merged branch is finished work. Without this, every merge leaves debris behind. |
 | `allow_squash_merge` | `true` | One commit per pull request keeps `main` readable and keeps the changelog derivable from it. |
-| `allow_merge_commit` | `false` | A merge commit on `main` breaks the one-commit-per-pull-request shape. |
-| `allow_rebase_merge` | `false` | Same reason. |
+| `allow_merge_commit` | `false`, but `true` in `carve`, `carve-js`, `carve-php` and `carve-rs` | A merge commit on `main` breaks the one-commit-per-pull-request shape. In those four, a bundled pull request keeps one commit per ticket; a normal pull request is still squashed. |
+| `allow_rebase_merge` | `false` | It breaks the same shape. |
 | `allow_auto_merge` | `true` | Arming auto-merge is how a pull request lands on its own checks rather than on someone watching them. |
 | `allow_update_branch` | `true` | Lets a behind branch take the base without a local round trip. |
 | `has_projects` | `false` | Tickets are tracked in issues; a per-repository project board is a second place to look. |
@@ -65,6 +65,9 @@ gh api "repos/$repo" -X PATCH \
 ~/.claude/skills/autopilot/scripts/autopilot-gh.sh labels-sync "$repo"
 ```
 
+To correct `carve`, `carve-js`, `carve-php` or `carve-rs` with these commands,
+use `allow_merge_commit=true`.
+
 Branch protection needs the repository to have a `main` with at least one
 commit, and the required check names differ per repository, so it is set once
 the first workflow exists rather than from a template.
@@ -72,7 +75,7 @@ the first workflow exists rather than from a template.
 ## Verifying
 
 ```bash
-.github/scripts/check-repo-baseline.sh             # every repository
+.github/scripts/check-repo-baseline.sh             # every repository that is not archived
 .github/scripts/check-repo-baseline.sh carve-js    # one repository
 ```
 
